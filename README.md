@@ -205,7 +205,7 @@ The quantitative skill in this repo is `moomoo-grid-strategy`. It guides an agen
 | Environment | Paper account by default. Live pages are used only after the user explicitly asks for live trading in that conversation |
 | Out of scope | Options, futures, crypto, multiple symbols, and market orders |
 
-Request fields come from [OpenAPI llms.md](https://open.moomoo.com/zh-cn/llms.txt). Calls go to `webapi.moomoo.com`. The skill does not copy request bodies or read token files.
+Request fields come from [OpenAPI llms.md](https://open.moomoo.com/llms.txt). Calls go to `webapi.moomoo.com`. The skill does not copy request bodies or read token files.
 
 ```bash
 npx skills add -y -g MoomooOpen/moomoo-agent-hub --skill moomoo-grid-strategy
