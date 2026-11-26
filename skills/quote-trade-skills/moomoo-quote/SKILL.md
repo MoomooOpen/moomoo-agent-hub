@@ -1,6 +1,6 @@
 ---
 name: moomoo-quote
-description: moomoo CLI market data skill for stock, option, futures, quote, K-line, snapshot, ticker, order book, ranking, capital flow, company, financials, shareholders, valuation, plate, IPO, calendar, watchlist, and screening quote commands; not for trading orders.
+description: moomoo CLI market data skill for stock, option, futures, quote, K-line, snapshot, ticker, order book, live quote subscription, ranking, capital flow, company, financials, shareholders, valuation, plate, IPO, calendar, watchlist, and screening quote commands; not for trading orders.
 allowed-tools: Bash Read
 metadata:
   version: 0.0.4
@@ -55,11 +55,11 @@ npx skills update moomoo-quote -g -y
 - `history-kline` and `capital --view history` use `--next-time`, not `--next-key`.
 - `watchlist --action add/delete/move-out` mutates the user's watchlist. Confirm target group and symbols unless the user has already explicitly requested that mutation.
 - Do not execute securities, crypto, or simulated trading orders. Use `moomoo-trading` for securities trading, `moomoo-crypto` for cryptocurrency trading, and the simulation trading skill for simulated trading.
-- For **live streaming** (subscribe, push quote/order book/ticker/K-line, real-time **broker queue**), run `moomoo quote subscribe`. The CLI holds the WebSocket and attaches the stored OAuth token. Do not open a WebSocket from the skill, and do not read or print the token file. Read [WebSocket push reference](references/websocket-push.md). Do not use OpenD or removed `moomooapi` subscribe scripts.
+- For a live quote, order book, ticker, K-line, or broker queue, run `moomoo quote subscribe`. Do not read or print the token file. Flags and output are in `moomoo quote subscribe --help`. Do not use OpenD or removed `moomooapi` subscribe scripts.
 
 ## References
 
 - Read [CLI parameters](references/cli-parameters.md) when constructing quote commands, selecting aggregate command variants, or checking required/default flags.
 - Read [dictionaries](references/dictionaries.md) when mapping user language to markets, security types, K-line types, adjustment types, sessions, plate classes, option filters, or interpreting quote enum fields.
 - Read [pagination](references/pagination.md) when fetching multiple pages or explaining how quote pagination works.
-- Read [websocket-push](references/websocket-push.md) and run `moomoo quote subscribe` when the user needs live push or broker queue instead of one-off REST quotes.
+- When the user needs a live quote stream instead of a one-off quote, run `moomoo quote subscribe`. Use `moomoo quote subscribe --help` for flags and output.

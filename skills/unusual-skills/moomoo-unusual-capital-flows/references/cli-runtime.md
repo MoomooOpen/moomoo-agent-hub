@@ -1,6 +1,6 @@
 # moomoo CLI runtime (Unusual skills)
 
-Unusual skills (`moomoo-unusual-*`) use the same probe and auth as `moomoo-quote`. Top-level command: **`moomoo unusual`** (`anomaly` is a compatibility alias). Minimum CLI version: see `docs/migration-gaps-and-rest-api.md`.
+Unusual skills (`moomoo-unusual-*`) use the same probe and auth as `moomoo-quote`. Top-level command: **`moomoo unusual`** (`anomaly` is a compatibility alias). If the subcommand is missing, upgrade the `moomoo` CLI.
 
 | Skill | Command |
 |-------|---------|

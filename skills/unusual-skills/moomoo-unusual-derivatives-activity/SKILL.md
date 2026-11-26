@@ -44,7 +44,7 @@ npx skills update moomoo-unusual-derivatives-activity -g -y
 
 ## Prerequisite: moomoo CLI
 
-This skill calls **`moomoo unusual derivatives-activity`**. Do **not** use OpenD or removed `moomooapi` scripts. Follow [CLI runtime](../references/cli-runtime.md).
+This skill calls **`moomoo unusual derivatives-activity`**. Do **not** use OpenD or removed `moomooapi` scripts. Follow [CLI runtime](references/cli-runtime.md).
 
 ---
 

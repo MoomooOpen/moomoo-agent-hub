@@ -4,8 +4,6 @@
 
 ## 来源与范围
 
-- 命令实现来自 `cmd/sim.go`。
-- 底层 API 信息来自 `.local_docs/moomoo-cli/docs/mcp-tools-list.md` 的 `sim_trade_*` 接口。
 - 当前只暴露合并后的 `moomoo sim ...` 子命令，不注册 root 级 `sim-trade-*` 平铺动态命令。
 - 所有命令都支持全局 `--format table|json`，默认 `table`；写 skill 时优先使用 `--format json`，输出结构更稳定。
 

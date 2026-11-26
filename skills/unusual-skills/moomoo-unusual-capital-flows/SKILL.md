@@ -43,7 +43,7 @@ npx skills update moomoo-unusual-capital-flows -g -y
 
 ## Prerequisite: moomoo CLI
 
-This skill calls **`moomoo unusual capital-flows`**. Do **not** use OpenD or removed `moomooapi` scripts. Follow [CLI runtime](../references/cli-runtime.md).
+This skill calls **`moomoo unusual capital-flows`**. Do **not** use OpenD or removed `moomooapi` scripts. Follow [CLI runtime](references/cli-runtime.md).
 
 ---
 

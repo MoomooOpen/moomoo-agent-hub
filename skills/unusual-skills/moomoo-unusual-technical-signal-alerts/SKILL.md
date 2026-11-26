@@ -45,7 +45,7 @@ npx skills update moomoo-unusual-technical-signal-alerts -g -y
 
 This skill calls **`moomoo unusual technical-signals`** (OAuth REST via the official CLI). Do **not** use OpenD, `moomoo-api`, or removed `moomooapi` scripts.
 
-Before the workflow, follow [CLI runtime](../references/cli-runtime.md). If `moomoo unusual` is not recognized, say Unusual skills need a newer CLI — see repo `docs/migration-gaps-and-rest-api.md`.
+Before the workflow, follow [CLI runtime](references/cli-runtime.md). If `moomoo unusual` is not recognized, say Unusual skills need a newer CLI.
 
 ---
 

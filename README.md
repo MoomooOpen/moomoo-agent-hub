@@ -45,7 +45,7 @@ Moomoo Agent Hub ships **11 Skills** in four groups: quote and trade, content an
 | **Content analysis** | `moomoo-comment-sentiment` | Community sentiment with window and sample size | `curl` |
 | **Quantitative strategy** | `moomoo-grid-strategy` | Single-symbol base-price grid. Paper account by default | OpenAPI |
 
-Removed: **`moomooapi` / `install-moomoo-opend`**. See [`docs/upgrade-from-opend.md`](docs/upgrade-from-opend.md) and [`docs/migration-gaps-and-rest-api.md`](docs/migration-gaps-and-rest-api.md). Skills pull REST through the CLI. Continuous push and broker queue use `moomoo quote subscribe`; the CLI holds the WebSocket and the stored token. See [`docs/websocket-quote-push.md`](docs/websocket-quote-push.md).
+Removed: **`moomooapi` / `install-moomoo-opend`**. Quote, trade, and unusual skills use the `moomoo` CLI. Live quotes use `moomoo quote subscribe`; flags and output are in that command's `--help`. Install: [`docs/install.md`](docs/install.md).
 
 ---
 
@@ -263,7 +263,7 @@ Each skill under `skills/` is self-contained. `SKILL.md` frontmatter holds `meta
 ## FAQ
 
 **Q: Do I need OpenD for all Skills?**
-A: No. **Quote/Trade** and **Technical Analysis** skills use the `moomoo` CLI (OAuth). **Search/Content** skills call public HTTP only. The grid strategy follows the OpenAPI docs. OpenD and `moomooapi` were removed — see [upgrade-from-opend.md](docs/upgrade-from-opend.md).
+A: No. **Quote/Trade** and **Technical Analysis** skills use the `moomoo` CLI (OAuth). **Search/Content** skills call public HTTP only. The grid strategy follows the OpenAPI docs. OpenD and `moomooapi` were removed.
 
 **Q: When is the `moomoo` CLI downloaded?**
 A: When a Quote/Trade skill is in use and `moomoo` is missing. The skill asks first, then runs the official installer. `npx skills add` and `npx skills update` only install or update the skill files.
