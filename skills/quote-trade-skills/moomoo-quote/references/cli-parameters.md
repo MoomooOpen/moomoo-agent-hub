@@ -43,6 +43,7 @@
 | 命令 | BFF ID | API | 用途 |
 | --- | --- | --- | --- |
 | `moomoo quote <symbol...>` | `quote.stock_quote` | `POST /api/v1.0/quote/stock-quote` | 获取一个或多个标的的实时报价。美股有盘前、盘后、夜盘数据时，table 输出会额外展示会话行。 |
+| `moomoo quote subscribe` | quote push WebSocket | `wss://webapi-quote.moomoo.com/ws` | 在限定时间内订阅并接收推送。默认 `--types quote`、`--duration 20s`、`--max-messages 50`。`BROKER_QUEUE` 随 `order_book` 返回。 |
 | `moomoo basicinfo <symbol...>` | `quote.stock_basicinfo` | `POST /api/v1.0/quote/stock-basicinfo` | 批量获取静态标的信息，不包含实时行情。 |
 | `moomoo snapshot <symbol...>` | `quote.market_snapshot` | `POST /api/v1.0/quote/snapshot` | 批量获取市场快照。 |
 | `moomoo kline <symbol>` | `quote.cur_kline` | `GET /api/v1.0/quote/{symbol}/cur-kline` | 获取指定标的最新 N 根 K 线。历史区间查询使用 `history-kline`。 |

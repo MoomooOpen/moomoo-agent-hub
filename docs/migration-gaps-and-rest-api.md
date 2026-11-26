@@ -29,7 +29,7 @@ Invoked via **`moomoo unusual *`** (`anomaly` alias) — implemented in moomoo-c
 
 ### P1 — Subscribe / push (WSS) — handled in Hub
 
-Former `moomooapi/scripts/subscribe/*`. **Open API WSS** replaces OpenD TCP push. Hub: [websocket-quote-push.md](./websocket-quote-push.md), [upgrade-from-opend.md](./upgrade-from-opend.md) §5, **`moomoo-quote`** → `references/websocket-push.md`. Endpoint `wss://webapi-quote.moomoo.com/ws`; broker queue via **`BROKER_QUEUE`**. No `moomoo subscribe` CLI subcommand (integrators run their own WSS client; OAuth same as `moomoo auth login`). Details: [Futu hub §2.2](../futu-agent-hub/docs/migration-gaps-and-rest-api.md).
+Former `moomooapi/scripts/subscribe/*`. **`moomoo quote subscribe`** opens the Open API WebSocket, using the same OAuth token as `moomoo auth login`. Endpoint `wss://webapi-quote.moomoo.com/ws`; broker queue arrives as **`BROKER_QUEUE`**. Hub: [websocket-quote-push.md](./websocket-quote-push.md), [upgrade-from-opend.md](./upgrade-from-opend.md) §5, **`moomoo-quote`** → `references/websocket-push.md`. Details: [Futu hub §2.2](../futu-agent-hub/docs/migration-gaps-and-rest-api.md).
 
 ### P2 — Optional parity (see Futu hub doc for script list)
 
@@ -51,7 +51,7 @@ OAuth CLI calls these paths on the configured `api_base`. `symbol` is a path par
 
 Rate limit (OpenD): 30 req / 30 s per proto 3801–3803.
 
-| P1 | WSS quote push + `BROKER_QUEUE` | **Hub done** — §2 P1 above + [websocket-quote-push.md](./websocket-quote-push.md) |
+| P1 | WSS quote push + `BROKER_QUEUE` | **`moomoo quote subscribe`** — §2 P1 above + [websocket-quote-push.md](./websocket-quote-push.md) |
 | P2 | Open API implemented | CLI/Skill row-level status: [Futu hub §2.3 / §3 P2](../futu-agent-hub/docs/migration-gaps-and-rest-api.md) (`moomoo-trading` documents fees, margin-ratio, cash-logs) |
 
 Parameter enums (`language_id`, `analysis_dimensions`, `indicator_filters`) must match each anomaly SKILL.md.

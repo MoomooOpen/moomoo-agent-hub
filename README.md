@@ -45,7 +45,7 @@ Moomoo Agent Hub ships **11 Skills** in four groups: quote and trade, content an
 | **Content analysis** | `moomoo-comment-sentiment` | Community sentiment with window and sample size | `curl` |
 | **Quantitative strategy** | `moomoo-grid-strategy` | Single-symbol base-price grid. Paper account by default | OpenAPI |
 
-Removed: **`moomooapi` / `install-moomoo-opend`**. See [`docs/upgrade-from-opend.md`](docs/upgrade-from-opend.md) and [`docs/migration-gaps-and-rest-api.md`](docs/migration-gaps-and-rest-api.md). Skills pull REST through the CLI. Continuous push and broker queue have no `moomoo subscribe` command; connect to the Open API WebSocket yourself — [`docs/websocket-quote-push.md`](docs/websocket-quote-push.md).
+Removed: **`moomooapi` / `install-moomoo-opend`**. See [`docs/upgrade-from-opend.md`](docs/upgrade-from-opend.md) and [`docs/migration-gaps-and-rest-api.md`](docs/migration-gaps-and-rest-api.md). Skills pull REST through the CLI. Continuous push and broker queue use `moomoo quote subscribe`; the CLI holds the WebSocket and the stored token. See [`docs/websocket-quote-push.md`](docs/websocket-quote-push.md).
 
 ---
 

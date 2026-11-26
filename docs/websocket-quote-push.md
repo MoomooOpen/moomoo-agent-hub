@@ -20,7 +20,7 @@ Futu-branded accounts use the same protocol on `wss://webapi-quote.futunn.com/ws
 wss://webapi-quote.moomoo.com/ws
 ```
 
-**`moomoo-quote` / Agents use the `moomoo` CLI for REST.** For streaming, implement a WebSocket client in your app or service.
+**`moomoo-quote` uses `moomoo quote` for REST.** For a bounded live stream, run **`moomoo quote subscribe`**. The CLI uses the stored OAuth token, listens until `--duration` (default 20s) or `--max-messages` (default 50), and prints one JSON message per line. The token is not printed. A long-running service can keep its own WebSocket client, or run the command again.
 
 ---
 
@@ -83,7 +83,8 @@ Symbols: **`MARKET.CODE`** (e.g. `HK.00700`, `US.AAPL`).
 
 | Need | Use |
 |------|-----|
-| Ad-hoc quotes, K-lines, snapshots | **`moomoo-quote`** + CLI |
-| Streaming quotes, book, ticker, broker queue | **WebSocket** (this doc + Open API) |
+| Ad-hoc quotes, K-lines, snapshots | **`moomoo-quote`** + `moomoo quote` |
+| A bounded live stream | **`moomoo quote subscribe`** |
+| A long-running market-data service | Your own WebSocket client, or repeated `moomoo quote subscribe` runs |
 
 See also [upgrade-from-opend.md](./upgrade-from-opend.md) and [migration-gaps-and-rest-api.md](./migration-gaps-and-rest-api.md).

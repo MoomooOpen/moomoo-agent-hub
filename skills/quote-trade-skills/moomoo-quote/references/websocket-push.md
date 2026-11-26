@@ -1,16 +1,22 @@
-# Real-time quote push (WebSocket)
+# Real-time quote push
 
-The `moomoo` CLI is for **REST** market data. It does not replace OpenD subscribe or removed `moomooapi/scripts/subscribe/*`.
+Use `moomoo quote subscribe` for continuous quote, order book, ticker, K-line, and broker-queue data. The CLI opens the WebSocket, authenticates with the stored OAuth token, and prints each server message as one compact JSON line. Do not read the token file and do not open `wss://webapi-quote.moomoo.com/ws` from the skill.
 
-For streaming quote, order book, ticker, K-line, and **broker queue**, use **MOOMOO Open API Quote Push WebSocket**:
+```bash
+moomoo quote subscribe --symbols HK.00700 --types quote,order_book --format json --source skill
+```
 
-- `wss://webapi-quote.moomoo.com/ws`
-- connect → **auth** (OAuth Bearer, same family as `moomoo auth login`) → **subscribe** → handle messages by `type`
-- Subscribe fields map to push `type` values: `quote` → `QUOTE`, `order_book` → `ORDER_BOOK`, `ticker` → `TICKER`, `kline` → `KLINE`
-- Broker queue: **`BROKER_QUEUE`** (typically with `order_book` on eligible HK symbols; not a separate subscribe field)
+When calling the CLI from Bash, append `--source skill` as with other commands. Omit `--duration` and `--max-messages` unless the user asks for a different window. The defaults are 20 seconds and 50 push messages. The maximum duration is 30 minutes.
 
-Hub guide: [`docs/websocket-quote-push.md`](../../../../docs/websocket-quote-push.md).
+| Flag | Default | Meaning |
+| --- | --- | --- |
+| `--symbols` | required | Comma-separated `MARKET.CODE` symbols |
+| `--types` | `quote` | `quote`, `order_book`, `ticker`, `kline` |
+| `--duration` | `20s` | Stop when this time elapses |
+| `--max-messages` | `50` | Stop after this many subscribed pushes (`QUOTE`, `ORDER_BOOK`, `TICKER`, `KLINE`, and `BROKER_QUEUE` when `order_book` is subscribed). `MARKET_STATE` is printed and does not count. `0` removes the cap |
+| `--kline-period` | `1m` | Used only when `types` includes `kline` |
+| `--kline-adjust` | `none` | Used only when `types` includes `kline` |
 
-Official: [Overview](https://open.moomoo.com/api/quote/push/overview) · [Authentication](https://open.moomoo.com/api/quote/push/auth) · [Subscribe](https://open.moomoo.com/api/quote/push/subscribe) · [Data format](https://open.moomoo.com/api/quote/push/data-format) · [Keep-alive](https://open.moomoo.com/api/quote/push/heartbeat).
+Stdout lines are JSON. A line with `type` is a push: `QUOTE`, `ORDER_BOOK`, `TICKER`, `KLINE`, or `BROKER_QUEUE`. `BROKER_QUEUE` arrives after `order_book` is subscribed for an eligible symbol. It is not a `--types` value. An empty stdout means the window ended without a push.
 
-Do not fall back to OpenD or Python SDK for live push.
+Pass `--format json` when the output will be parsed. The token is not included in stdout or stderr.

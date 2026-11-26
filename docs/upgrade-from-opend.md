@@ -43,7 +43,7 @@ moomoo check
 
 | Former moomooapi | Now |
 |------------------|-----|
-| `subscribe/*`, `push_*` | **WebSocket** quote push: auth → `subscribe` (`quote`, `order_book`, `ticker`, `kline`) |
+| `subscribe/*`, `push_*` | **`moomoo quote subscribe`**: the CLI authenticates and subscribes to `quote`, `order_book`, `ticker`, and `kline` |
 | `get_broker_queue`, `push_broker` | Same WebSocket; message type **`BROKER_QUEUE`** (often with `order_book` on eligible HK symbols) |
 
 Step-by-step: [websocket-quote-push.md](./websocket-quote-push.md). Other gaps: [migration-gaps-and-rest-api.md](./migration-gaps-and-rest-api.md).
