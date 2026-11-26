@@ -3,7 +3,7 @@ name: moomoo-sim-trading
 description: moomoo CLI simulated trading skill for paper/sim accounts, simulated funds, positions, max quantity, simulated order placement, modification, cancellation, order queries, and history; not for real securities or crypto trading.
 allowed-tools: Bash Read
 metadata:
-  version: 0.0.3
+  version: 0.0.4
   requires:
     bins:
       - moomoo
