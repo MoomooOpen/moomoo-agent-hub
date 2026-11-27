@@ -59,7 +59,7 @@ iwr -UseBasicParsing https://raw.githubusercontent.com/MoomooOpen/moomoo-cli/mai
 powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
-If the Windows installer reports an unsupported architecture, stop and relay the error. After installation, run `moomoo version` using the installed executable. If auth status says the user is not logged in, tell them to run `moomoo auth login` and continue only after login. If `moomoo unusual` is not recognized, check for an update with `moomoo update --check`; update after the user agrees (see repo `docs/migration-gaps-and-rest-api.md`).
+If the Windows installer reports an unsupported architecture, stop and relay the error. After installation, run `moomoo version` using the installed executable. If auth status says the user is not logged in, tell them to run `moomoo auth login` and continue only after login. If `moomoo unusual` is not recognized, check for an update with `moomoo update --check`; update after the user agrees.
 
 ---
 
