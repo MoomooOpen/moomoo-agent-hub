@@ -12,7 +12,7 @@ Install moomoo Skills into your AI client in two steps.
 | Node.js 18+ | Provides `npx` for `npx skills add` | `node -v` |
 | `moomoo` CLI | Quote, trading, and Unusual skills | `moomoo version` |
 
-> When upgrading from OpenD, remove the retired `moomooapi` and `install-moomoo-opend` skills with `bash scripts/migrate-renamed-skills.sh`, then install the current skills below.
+> When upgrading from OpenD, remove the retired `moomooapi` and `install-moomoo-opend` skills with `bash scripts/migrate-renamed-skills.sh`, then install the current skills below. Quote, trading, and Unusual skills need the official `moomoo` CLI. See [moomoo-cli](https://github.com/MoomooOpen/moomoo-cli).
 
 ---
 
@@ -69,7 +69,7 @@ moomoo auth status --format json
 moomoo check
 ```
 
-Unusual skills use `moomoo unusual ...` (`anomaly` alias) when available.
+Unusual skills use `moomoo unusual ...` (`anomaly` alias). If that subcommand is missing, upgrade the `moomoo` CLI.
 
 ---
 
