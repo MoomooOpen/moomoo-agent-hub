@@ -1,119 +1,86 @@
-# CLI Parameters
+# moomoo Trading CLI Parameters
 
-Build commands with the minimum argument set: include required arguments, user-specified values, and flags needed to change CLI defaults. Do not add flags just because examples show defaults.
+Use `moomoo`. The commands below show public arguments only; append `--source skill` when invoking them from Bash, but do not display that internal marker to users. Use `--format json` when parsing results. Do not add optional flags merely to restate defaults.
 
-## Global Flags
+## Authentication and account selection
 
-| Flag | Default | When to pass |
-| --- | --- | --- |
-| `--format`, `-f` | `table` | Pass `--format json` only when the agent must parse output. Commands shown for a user to run can omit it. |
-| `--token-file` | configured `token_file` | Pass only when the user asks for a non-default token file. |
+- `moomoo auth status --format json` checks local authentication; use `moomoo auth login` if needed. Do not read token files.
+- `moomoo account list` lists authorized accounts. Check `moomoo config get default_account` if relying on a configured default; otherwise ask the user to choose an account and pass `--account <account-id>`.
+- Symbols use `MARKET.CODE`, for example `US.AAPL` or `HK.00700`. Cash logs use `--code`.
+- The default output format is `table`; `--format json` is appropriate for automation. `--token-file` is optional and defaults to the configured token file.
 
-Internal invocation convention: this skill always appends the hidden internal marker `--source skill` to the end of the command when invoking the CLI from Bash. In `--source skill` mode, the CLI auto-detects Codex/Claude Code and reports `agent_name`; append `--agent codex` or `--agent claude_code` only when auto-detection is insufficient and CLI support has been confirmed. Do not include these internal markers in commands shown to the user.
+## Account, positions, and cash logs
 
-Securities symbols must use `MARKET.CODE`, for example `US.AAPL` or `HK.00700`. The CLI normalizes `HK.700` to `HK.00700` and `us.aapl` to `US.AAPL`; it rejects old suffix format `700.HK`, bare code `700`, and bare ticker `AAPL`.
-
-Historical `--start` / `--end` filters are microsecond Unix timestamps. Table time columns are displayed in UTC+8, while JSON output preserves raw API fields.
-
-Securities order and fill list commands auto-page internally. Pass `--page-size` only when changing the page size; there is no user-facing `--page-flag` for these commands.
-
-## Auth And Status
-
-| Command | Required | Defaults / omit | Notes |
-| --- | --- | --- | --- |
-| `moomoo auth status` | none | `--format table` | Shows local token, account, and permission state. |
-| `moomoo check` | none | none | Checks local token usability and API reachability. |
-| `moomoo auth login` | none | `--client-name` defaults to username and hostname, `--no-browser=false` | Pass `--no-browser` only in browserless environments. |
-| `moomoo auth logout` | none | none | Deletes the local token. |
-| `moomoo config set default_account <account-id>` | `key value` | none | Sets the default account. Commands supporting `default_account` can then omit `--account`. |
-
-## Account Resolution
-
-- For any command whose required column says "`--account` if no default account", do not omit `--account` unless this session has already confirmed a default account from `moomoo auth status --format json` or config.
-- If no default account has been confirmed, run `moomoo account list --format json` or ask the user to choose an account, then pass `--account <account-id>` explicitly.
-- If the user already provided an account ID in the request or recent context, pass it explicitly instead of relying on defaults.
-- If the CLI returns `account ID is required`, do not retry the same command. Resolve the account first, then retry with `--account <account-id>` or set `default_account` only if the user asks.
-
-## Accounts, Funds, Positions
-
-| Command | Required | Defaults / omit | Optional flags |
-| --- | --- | --- | --- |
-| `moomoo account list` | none | none | none |
-| `moomoo account funds` | none if `default_account` is configured | `--currency USD` | `--account`, `--currency` |
-| `moomoo account cash-logs` | `--begin-time`, `--end-time` (microseconds); `--account` if no default account | `--page-size 10` | `--account`, `--direction` (`IN` / `OUT`), `--code`, `--page-flag`, `--page-size` (1–20) |
-| `moomoo margin-ratio` | `--security-firm`, `--codes` (comma-separated, max 10) | none | none |
-| `moomoo position` | none if `default_account` is configured | none | `--account`, `--symbol`, `--pl-ratio-min`, `--pl-ratio-max` |
-
-Examples:
-
-- Default account funds: `moomoo account funds`
-- Specific account funds: `moomoo account funds --account <account-id>`
-- Specific currency funds: `moomoo account funds --account <account-id> --currency HKD`
-- Specific position: `moomoo position --symbol US.AAPL`
-- Hong Kong position shorthand normalized by CLI: `moomoo position --symbol HK.700`
-- Cash logs (microsecond `--begin-time` / `--end-time`): `moomoo account cash-logs --account <account-id> --begin-time <us> --end-time <us> --format json`
-- Margin ratio: `moomoo margin-ratio --security-firm FUTUINC --codes US.AAPL --format json`
-
-Cash logs: paginate with `--page-flag` when `completed` is false. See [Open API get-cash-logs](https://open.moomoo.com/api/trading/account/get-cash-logs).
-
-## Placing Orders
-
-| Command | Required | Defaults / omit | Optional flags |
-| --- | --- | --- | --- |
-| `moomoo order buy <symbol> <qty>` | `symbol`, `qty`; `--account` if no default account | `--type market`, `--time-in-force DAY` | `--account`, `--price`, `--type`, `--time-in-force`, `--lot-type`, `--remark`, `--session`, `--aux-price`, `--order-class`, `--multi-leg-info` |
-| `moomoo order sell <symbol> <qty>` | `symbol`, `qty`; `--account` if no default account | `--type market`, `--time-in-force DAY` | same as buy |
-| `moomoo order place <qty>` | `qty`, `--side`; `--symbol` for regular orders; `--account` if no default account | `--type market`, `--time-in-force DAY` | same as buy |
-
-Examples:
-
-- User says "buy 1 Apple share" and a default account exists: `moomoo order buy US.AAPL 1`
-- User says "buy 1 Apple share at 280 limit": `moomoo order buy US.AAPL 1 --price 280 --type limit`
-- User specified an account: `moomoo order buy US.AAPL 1 --account <account-id> --price 280 --type limit`
-- Multi-leg order: `moomoo order place 1 --side BUY --order-class MLEG --multi-leg-info '<json-object>'`
-
-Order placement body mapping:
-
-| CLI value | API field |
+| Command | Arguments and behavior |
 | --- | --- |
-| `<symbol>` / `--symbol` | `code` |
-| `--side` / buy / sell | `side` |
-| `--type` | `order_type` |
-| `<qty>` | `qty` |
-| `--price` | `price` |
-| `--time-in-force` | `time_in_force` |
-| `--lot-type` | `lot_type` |
-| `--remark` | `remark` |
-| `--session` | `session` |
-| `--aux-price` | `aux_price` |
-| `--order-class` | `order_class` |
-| `--multi-leg-info` | `multi_leg_info` |
+| `moomoo account list` | Lists authorized accounts; Japanese accounts can include `sub_accounts`. |
+| `moomoo account funds` | `--account`, `--currency` (default `USD`), `--asset-category`. |
+| `moomoo position` | `--account`, `--symbol`, `--pl-ratio-min`, `--pl-ratio-max`, `--asset-category`. |
+| `moomoo account cash-logs` | Requires `--begin-time` and `--end-time` as Unix microseconds. Optional `--account`, `--direction IN/OUT`, `--code`, `--page-flag`, `--page-size` (default 10, maximum 20). Returns one page; use `page_flag` and `completed` to continue. |
 
-## Modify, Cancel, Query
+`--asset-category` accepts `DOMESTIC` or `FOREIGN`; JP derivative accounts require it, and JP margin accounts default to `FOREIGN`. Order placement and max-quantity queries support `--sub-acc-id`: the only sub-account is selected automatically; specify it when multiple are available.
 
-| Command | Required | Defaults / omit | Optional flags |
-| --- | --- | --- | --- |
-| `moomoo order modify <order-id>` | `order-id`, `--exchange`, `--qty`; `--account` if no default account | omit `--price` to leave price unchanged; omit `--aux-price` to leave trigger price unchanged | `--account`, `--exchange`, `--qty`, `--price`, `--aux-price` |
-| `moomoo order cancel <order-id>` | `order-id`, `--exchange`; `--account` if no default account | none | `--account`, `--exchange` |
-| `moomoo order list` | none if `default_account` is configured | `--market HK`, `--page-size 50` | `--account`, `--market`, `--page-size` |
-| `moomoo order history` | none if `default_account` is configured | `--market HK`, `--page-size 50`, `--start 0`, `--end 0`, no `--symbol` filter | `--account`, `--market`, `--start`, `--end`, `--symbol`, `--page-size` |
-| `moomoo order detail <order-id> [order-id...]` | `order-id`, `--exchange`; `--account` if no default account | none | `--account`, `--exchange` |
-| `moomoo order max-qty <symbol>` | `symbol`; `--account` if no default account | `--type market`, empty `--price`, empty `--order-id` | `--account`, `--price`, `--type`, `--order-id` |
-| `moomoo order fees <order-id>` | `order-id`; `--account` if no default account | none | `--account` |
-| `moomoo deal` | none if `default_account` is configured | `--market HK`, `--page-size 50` | `--account`, `--market`, `--page-size` |
-| `moomoo deal history` | none if `default_account` is configured | `--market HK`, `--page-size 50`, `--start 0`, `--end 0`, no `--symbol` filter | `--account`, `--market`, `--start`, `--end`, `--symbol`, `--page-size` |
+## Securities orders: preview and execution
 
-Query output notes:
+`moomoo order buy <symbol> <qty>`, `sell <symbol> <qty>`, `place <qty>`, `modify <order-id>`, and `cancel <order-id>` return a preview by default. Parse `dry_run`, `submitted`, `confirmation_code`, and `preview`; do not describe a preview as an executed order. Obtain explicit user confirmation before rerunning with the same account and all the same arguments plus `--execute <confirmation_code>`. If the broker requests secondary confirmation, obtain separate user consent before responding.
 
-- Order JSON normalizes backend `code` into `symbol`, `trd_side` into `side`, `order_type` into `type`, `dealt_qty` into `filled_qty`, and `order_status` into `status`; other backend fields remain as extras in JSON output.
-- Deal JSON normalizes backend `code` into `symbol`, `trd_side` into `side`, and `create_time` into `time` when `time` is absent; backend list fields may be `order_fills`, `orders`, or `fills`.
-- Order and deal table time columns use UTC+8 formatting. Detail rows ending in `_time` are also formatted when the value is numeric.
+The deterministic confirmation code covers only part of the request, and the preview does not necessarily display every flag. Verify the full command, account, symbol, side, quantity, price, order type, session, time in force, and any conditional, algorithmic, or multi-leg parameters independently; do not treat a matching code as proof that every option matches.
 
-Query examples:
+### Idempotency and uncertain results
 
-- Current orders with default market: `moomoo order list`
-- Current US orders: `moomoo order list --market US`
-- Specific order detail: `moomoo order detail <order-id> --exchange US`
-- Max market quantity for Apple: `moomoo order max-qty US.AAPL`
-- Max quantity for Apple at 280 limit: `moomoo order max-qty US.AAPL --price 280 --type limit`
-- Max quantity with no confirmed default account: `moomoo order max-qty US.AAPL --account <account-id> --price 280 --type limit`
-- Order fees: `moomoo order fees <order-id> --account <account-id> --format json` ([get-order-fees](https://open.moomoo.com/api/trading/order/get-order-fees))
+Check `moomoo order <subcommand> --help` for `--client-request-id` and confirm its default says it is generated at submission; older versions may omit the flag or not generate a key. On the updated version, buy, sell, place, modify, and cancel accept an optional `--client-request-id`; the value must be 16–64 ASCII letters, digits, `-`, or `_`. It is sent as `client_request_id` in the request body; cancel still sends `--exchange` in the query string.
+
+When the flag is omitted, the CLI generates a UUID only after execution is confirmed, prints `Client request ID: <uuid>` to stderr before sending the request, and uses that same key for its automatic retries. A preview does not generate a UUID; an explicitly supplied key is shown in the preview. Capture stderr as well as stdout even with `--format json`, and preserve the generated or supplied key for the operation.
+
+The server's deduplication window is 10 minutes from the first request. If an order result is uncertain, first check current and historical orders; do not report a successful placement without an order ID. If a retry of the same authorized operation is appropriate within the window, reuse the exact key via `--client-request-id`, the same account and request parameters, and the original `--execute <confirmation_code>`. A new key, changed request, an unknown key, or a retry after the window does not provide the same deduplication guarantee. Do not submit a new action without the required user authorization.
+
+The CLI prints `Idempotent response replayed: true` or `false` to stderr when the server provides `X-Idempotent-Replayed`. If an error carries `Retry-After`, the CLI stops automatic retries and prints the wait in seconds; honor that delay before considering a retry with the same key. If the server reports success without an order ID, including after broker confirmation, the CLI reports that placement is uncertain; check order status before retrying.
+
+### Order commands
+
+| Command | Required | Optional flags |
+| --- | --- | --- |
+| `moomoo order buy/sell <symbol> <qty>` | Symbol and positive quantity; account if no default | `--price`, `--type`, `--time-in-force`, `--expire-time`, `--lot-type`, `--remark`, `--session`, `--aux-price`, `--order-class`, `--multi-leg-info`, `--sub-acc-id`, `--position-id`, `--trail-type`, `--trail-value`, `--trail-spread`, `--position-open-type`, `--algo-info`, `--client-request-id`, `--execute`. |
+| `moomoo order place <qty>` | Positive quantity, `--side`; `--symbol` for non-multi-leg orders | Same flags as buy/sell. `--order-class MLEG` may omit `--symbol` but requires the `--multi-leg-info` JSON object. |
+| `moomoo order modify <order-id>` | `--exchange`, positive `--qty`; account if no default | `--price`, `--aux-price`, `--trail-type`, `--trail-value`, `--trail-spread`, `--algo-info`, `--client-request-id`, `--execute`. Omitted prices are left unchanged; the help notes a price requirement for limit orders. |
+| `moomoo order cancel <order-id>` | `--exchange`; account if no default | `--client-request-id`, `--execute`. |
+
+Quantity can be fractional. Preserve order and fill price/quantity strings as decimal values rather than converting through binary floating point. Order type defaults to `market`; time in force defaults to `DAY`. `GTD` requires `--expire-time` in Unix microseconds. `FOK` is client-selectable for forex only. Forex closing orders with `SELL` or `BUY_BACK` require `--position-id`. Trailing and algorithmic flags are described in the [trading dictionary](dictionaries.md). `--algo-info` and `--multi-leg-info` are JSON objects.
+
+## Queries
+
+| Command | Arguments and behavior |
+| --- | --- |
+| `moomoo order list`, `moomoo deal` | `--account`, `--market` (default `HK`), `--page-size` (default 50; 1–100), `--page-flag` (initial cursor). |
+| `moomoo order history`, `moomoo deal history` | Same flags plus `--symbol`, `--start`, and `--end` in Unix microseconds. If both time bounds are omitted, the server uses the last 90 days; if only one is supplied, the server derives the other. |
+| `moomoo order detail <order-id>...` | Requires `--exchange`; optional `--account`. Up to 100 order IDs. |
+| `moomoo order max-qty <symbol>` | `--account`, `--type`, `--price`, `--order-id`, `--sub-acc-id`, `--position-id`, `--session`. `--price` is required for non-market orders. |
+| `moomoo order fees <order-id>` | Optional `--account`. Canadian broker accounts and forex orders are unsupported. |
+| `moomoo order combo-info <qty>` | Requires `--multi-leg-info`, `--price`, and `--side`; optional `--account` and `--order-id`. Unsupported for Japanese brokers. |
+| `moomoo margin-ratio` | Requires `--security-firm` and `--codes`; at most 10 comma-separated `MARKET.CODE` symbols. |
+
+Order and fill lists automatically fetch remaining pages from the supplied initial cursor and return merged arrays without pagination metadata. Cash logs return a single page; follow their response cursor explicitly.
+
+## CLI output mappings
+
+The CLI normalizes order API fields `code`, `trd_side`, `order_type`, `dealt_qty`, and `order_status` to `symbol`, `side`, `type`, `filled_qty`, and `status`. Fill fields `code`, `trd_side`, `create_time`, and `update_time` map to `symbol`, `side`, `time`, and `updated_time`; legacy `updated_time` is also accepted. Other response fields are retained; `counter_broker_id` is handled as a string. Positions may retain backend field names such as `code`. Treat missing JSON fields carefully: output cleanup may omit empty values and numeric zero.
+
+The official API dictionary is [dictionaries.md](dictionaries.md). Use `moomoo <command> --help` to check available flags and market-specific constraints.
+
+### Maximum tradable quantity fields
+
+| Field | Meaning |
+| --- | --- |
+| `max_cash_buy` | Maximum cash purchase quantity |
+| `max_cash_and_margin_buy` | Maximum purchase quantity using cash and margin |
+| `max_position_sell` | Maximum quantity sellable from a position |
+| `max_sell_short` | Maximum short-sale quantity |
+| `max_buy_back` | Maximum buy-back quantity |
+| `long_required_im` | Initial margin required for a long position |
+| `short_required_im` | Initial margin required for a short position |
+
+### Errors
+
+- `account ID is required`: pass the selected `--account` or configure `default_account`.
+- `unsupported order type`: the value is not supported by the CLI, market, or instrument. Before any real order, explain the issue and obtain the user's confirmation for any changed order type.
+- `PERMISSION_DENIED`: the server denied permission; do not infer missing authentication headers.

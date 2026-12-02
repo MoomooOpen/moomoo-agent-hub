@@ -1,82 +1,73 @@
-# Sim Trade 模拟交易接口指引
+# Sim Trading CLI Parameters
 
-这份文档面向后续编写 skill：按当前源码整理 `Sim Trade Commands` 下所有模拟交易相关 CLI 命令、参数、默认值、BFF ID、底层 API 和返回示例。
+Use the high-level `moomoo sim ...` commands for simulated trading. The `sim-trade-*` endpoint names are not CLI commands.
 
-## 来源与范围
+## Global conventions
 
-- 命令实现来自 `cmd/sim.go`。
-- 底层 API 信息来自 `.local_docs/moomoo-cli/docs/mcp-tools-list.md` 的 `sim_trade_*` 接口。
-- 当前只暴露合并后的 `moomoo sim ...` 子命令，不注册 root 级 `sim-trade-*` 平铺动态命令。
-- 所有命令都支持全局 `--format table|json`，默认 `table`；写 skill 时优先使用 `--format json`，输出结构更稳定。
+- Simulated trading requires OAuth. Check `moomoo auth status --format json` before authenticated commands.
+- `--account` takes a simulated trading account ID (`acc_id`) from `accountId` in `moomoo sim account list` output. Select the account explicitly when one is needed.
+- Symbols use `MARKET.CODE`, such as `HK.00700` and `US.AAPL`. The CLI normalizes `HK.700` to `HK.00700`. Resolve bare symbols and legacy forms such as `700.HK` before use.
+- All commands accept the global `--format table|json` option. The default is `table`; use `--format json` when parsing the response.
+- Historical orders use `--next-key`. Pass the previous response's `pagination.next_key` unchanged.
+- `--start` and `--end` use Unix timestamps in microseconds.
+- Simulated orders change the simulated account. Resolve the account, market, symbol, side, quantity, order type, price, and order ID as applicable before placing, modifying, or canceling an order.
 
-## 全局约定
+## Command overview
 
-- 模拟交易接口仍需要 OAuth 登录态；skill 调用前优先检查 `moomoo auth status --format json` 或 `moomoo check --format json`。
-- 账号 ID 使用模拟交易业务账号 `acc_id`，来源于 `sim_trade_account_list` 返回的 `accountId`。
-- Symbol 统一使用 `MARKET.CODE`，例如 `HK.00700`、`US.AAPL`。如果用户传 `HK.700`，应规范化为 `HK.00700`；裸代码或 `700.HK` 不应直接传入。
-- 所有命令支持全局 `--format table|json`，默认 `table`；skill 自动化解析时一律使用 `--format json`。
-- 分页接口使用 `--next-key`；下一页取上一页响应里的 `pagination.next_key`。
-- 时间参数 `--start` / `--end` 建议使用微秒级 Unix timestamp，与证券交易历史查询保持一致。
-- 模拟交易不是实盘，但仍会改变模拟账户订单和持仓；下单、改单、撤单前应向用户确认账户、市场、symbol、方向、数量和价格。
-
-## 命令总览
-
-当前实现为一个顶层 `sim` 命令，避免把 `sim-trade-*` endpoint 直接注册成 root command。
-
-| CLI 命令 | BFF ID | API | 用途 |
+| CLI command | BFF ID | API | Purpose |
 | --- | --- | --- | --- |
-| `moomoo sim account list` | `sim_trade.account_list` | `GET /api/v1.0/sim-trade/accounts` | 获取当前用户可用的模拟交易账户列表。 |
-| `moomoo sim account funds` | `sim_trade.cash_info` | `GET /api/v1.0/sim-trade/{acc_id}/cash-info` | 查询模拟账户资金、资产、购买力和盈亏。 |
-| `moomoo sim position` | `sim_trade.position_list` | `GET /api/v1.0/sim-trade/{acc_id}/positions` | 查询模拟账户持仓。 |
-| `moomoo sim order list` | `sim_trade.order_list` | `GET /api/v1.0/sim-trade/{acc_id}/orders` | 查询模拟账户当前订单。 |
-| `moomoo sim order history` | `sim_trade.history_order_list` | `GET /api/v1.0/sim-trade/{acc_id}/history-orders` | 查询模拟账户历史订单，支持分页和时间范围。 |
-| `moomoo sim order max-qty <symbol>` | `sim_trade.max_buy_sell` | `GET /api/v1.0/sim-trade/{acc_id}/max-buy-sell` | 查询指定 symbol 的模拟最大可买、可卖、可卖空等数量。 |
-| `moomoo sim order buy <symbol> <qty>` | `sim_trade.input_order` | `POST /api/v1.0/sim-trade/{acc_id}/orders` | 买入模拟订单。 |
-| `moomoo sim order sell <symbol> <qty>` | `sim_trade.input_order` | `POST /api/v1.0/sim-trade/{acc_id}/orders` | 卖出模拟订单。 |
-| `moomoo sim order place <qty>` | `sim_trade.input_order` | `POST /api/v1.0/sim-trade/{acc_id}/orders` | 通用模拟下单，用 `--symbol` 和 `--side` 指定标的和方向。 |
-| `moomoo sim order modify <order-id>` | `sim_trade.modify_order` | `POST /api/v1.0/sim-trade/{acc_id}/orders/{order_id}/modify` | 修改模拟订单数量和价格。 |
-| `moomoo sim order cancel <order-id>` | `sim_trade.cancel_order` | `POST /api/v1.0/sim-trade/{acc_id}/orders/{order_id}/cancel` | 撤销模拟订单。 |
+| `moomoo sim account list` | `sim_trade.account_list` | `GET /api/v1.0/sim-trade/accounts` | List available simulated accounts. |
+| `moomoo sim account funds` | `sim_trade.cash_info` | `GET /api/v1.0/sim-trade/{acc_id}/cash-info` | Get cash, assets, buying power, and profit or loss. |
+| `moomoo sim position` | `sim_trade.position_list` | `GET /api/v1.0/sim-trade/{acc_id}/positions` | Get simulated positions. |
+| `moomoo sim order list` | `sim_trade.order_list` | `GET /api/v1.0/sim-trade/{acc_id}/orders` | Get current simulated orders. |
+| `moomoo sim order history` | `sim_trade.history_order_list` | `GET /api/v1.0/sim-trade/{acc_id}/history-orders` | Get historical orders with time filters and pagination. |
+| `moomoo sim order max-qty <symbol>` | `sim_trade.max_buy_sell` | `GET /api/v1.0/sim-trade/{acc_id}/max-buy-sell` | Get maximum buy, sell, short-sell, and related quantities. |
+| `moomoo sim order buy <symbol> <qty>` | `sim_trade.input_order` | `POST /api/v1.0/sim-trade/{acc_id}/orders` | Place a simulated buy order. |
+| `moomoo sim order sell <symbol> <qty>` | `sim_trade.input_order` | `POST /api/v1.0/sim-trade/{acc_id}/orders` | Place a simulated sell order. |
+| `moomoo sim order place <qty>` | `sim_trade.input_order` | `POST /api/v1.0/sim-trade/{acc_id}/orders` | Place an order with `--symbol` and `--side`. |
+| `moomoo sim order modify <order-id>` | `sim_trade.modify_order` | `POST /api/v1.0/sim-trade/{acc_id}/orders/{order_id}/modify` | Change a simulated order. |
+| `moomoo sim order cancel <order-id>` | `sim_trade.cancel_order` | `POST /api/v1.0/sim-trade/{acc_id}/orders/{order_id}/cancel` | Cancel a simulated order. |
 
-## 枚举和默认值
+## Enums and defaults
 
-### 市场
+### Market
 
-CLI 暴露字符串市场，运行时映射到底层整数：
+The CLI maps market strings to backend numeric values.
 
-| CLI 值 | API `market` | 说明 |
+| CLI value | API `market` | Meaning |
 | --- | --- | --- |
-| `HK` 默认 | `1` | 港股 |
-| `US` | `100` | 美股 |
-| `US_OPTION` / `OPTION` | `100` | 美股期权 |
-| `HKCC` / `CN` | `4` | 港股通 / 中国股票模拟市场 |
+| `HK` (default) | `1` | Hong Kong stocks. |
+| `US` | `100` | US stocks. |
+| `US_OPTION` / `OPTION` | `100` | US options. |
+| `HKCC` / `CN` | `4` | China Connect simulated market. |
 
-### 订单类型
+### Order type
 
-| CLI 值 | API `order_type` | 说明 |
+| CLI value | API `order_type` | Meaning |
 | --- | --- | --- |
-| `market` 默认 | `3` | 市价单 |
-| `limit` | `1` | 限价单，通常需要 `--price` |
+| `market` (default) | `3` | Market order. |
+| `limit` | `1` | Limit order; usually requires `--price`. |
 
-### 方向
+### Side
 
-| CLI 值 | API `order_side` | 说明 |
+| CLI value | API `order_side` | Meaning |
 | --- | --- | --- |
-| `BUY` | `1` | 买入 |
-| `SELL` | `2` | 卖出 |
+| `BUY` | `1` | Buy. |
+| `SELL` | `2` | Sell. |
 
-### 交易时段
+### Trading session
 
-| CLI 值 | API `order_trade_time_type` | 说明 |
+| CLI value | API `order_trade_time_type` | Meaning |
 | --- | --- | --- |
-| 空 | 不传 | 使用后端默认 |
-| `RTH` | `1` | 常规交易时段 |
-| `EXTENDED` | `2` | 包含盘前/盘后，主要用于美股模拟账户 |
+| Omitted | Omitted | Use the backend default. |
+| `RTH` | `1` | Regular trading hours. |
+| `EXTENDED` | `2` | Include pre-market and after-hours sessions, mainly for US simulated accounts. |
 
-## 命令参数
+## Command parameters
 
 ### `moomoo sim account list`
 
-无命令专属参数。
+No command-specific parameters.
 
 ```bash
 moomoo sim account list --format json
@@ -84,9 +75,9 @@ moomoo sim account list --format json
 
 ### `moomoo sim account funds`
 
-| 参数 | 默认 | 说明 |
+| Parameter | Default | Meaning |
 | --- | --- | --- |
-| `--account, -a` | 首个模拟账户 | 模拟交易 `acc_id` |
+| `--account, -a` | First simulated account | Simulated trading `acc_id`. |
 
 ```bash
 moomoo sim account funds --account <sim-account-id> --format json
@@ -94,10 +85,10 @@ moomoo sim account funds --account <sim-account-id> --format json
 
 ### `moomoo sim position`
 
-| 参数 | 默认 | 说明 |
+| Parameter | Default | Meaning |
 | --- | --- | --- |
-| `--account, -a` | 首个模拟账户 | 模拟交易 `acc_id` |
-| `--market, -m` | `HK` | `HK / US / US_OPTION / HKCC` |
+| `--account, -a` | First simulated account | Simulated trading `acc_id`. |
+| `--market, -m` | `HK` | `HK / US / US_OPTION / HKCC`. |
 
 ```bash
 moomoo sim position --account <sim-account-id> --market US --format json
@@ -105,10 +96,10 @@ moomoo sim position --account <sim-account-id> --market US --format json
 
 ### `moomoo sim order list`
 
-| 参数 | 默认 | 说明 |
+| Parameter | Default | Meaning |
 | --- | --- | --- |
-| `--account, -a` | 首个模拟账户 | 模拟交易 `acc_id` |
-| `--market, -m` | `HK` | `HK / US / US_OPTION / HKCC` |
+| `--account, -a` | First simulated account | Simulated trading `acc_id`. |
+| `--market, -m` | `HK` | `HK / US / US_OPTION / HKCC`. |
 
 ```bash
 moomoo sim order list --account <sim-account-id> --market US --format json
@@ -116,48 +107,48 @@ moomoo sim order list --account <sim-account-id> --market US --format json
 
 ### `moomoo sim order history`
 
-| 参数 | 默认 | 说明 |
+| Parameter | Default | Meaning |
 | --- | --- | --- |
-| `--account, -a` | 首个模拟账户 | 模拟交易 `acc_id` |
-| `--market, -m` | `HK` | `HK / US / US_OPTION / HKCC` |
-| `--start` | 不传 | 开始时间，微秒级 timestamp |
-| `--end` | 不传 | 结束时间，微秒级 timestamp |
-| `--page-size` | `50` | 分页大小 |
-| `--next-key` | 空 | 分页游标 |
+| `--account, -a` | First simulated account | Simulated trading `acc_id`. |
+| `--market, -m` | `HK` | `HK / US / US_OPTION / HKCC`. |
+| `--start` | Omitted | Start time as a Unix timestamp in microseconds. |
+| `--end` | Omitted | End time as a Unix timestamp in microseconds. |
+| `--page-size` | `50` | Number of results per page. |
+| `--next-key` | Empty | Pagination cursor. |
 
 ```bash
 moomoo sim order history --account <sim-account-id> --market US --page-size 50 --format json
-moomoo sim order history --account <sim-account-id> --market US --next-key <next-key> --format json
+moomoo sim order history --account <sim-account-id> --market US --next-key '<next-key>' --format json
 ```
 
 ### `moomoo sim order max-qty <symbol>`
 
-| 参数 | 默认 | 说明 |
+| Parameter | Default | Meaning |
 | --- | --- | --- |
-| `<symbol>` | 必填 | `MARKET.CODE` 格式 |
-| `--account, -a` | 首个模拟账户 | 模拟交易 `acc_id` |
-| `--market, -m` | `HK` | `HK / US / US_OPTION / HKCC` |
-| `--type, -t` | `market` | `market / limit` |
-| `--price` | 空 | 限价场景传参考价格 |
-| `--order-id` | 空 | 改单场景传原订单 ID |
+| `<symbol>` | Required | Symbol in `MARKET.CODE` format. |
+| `--account, -a` | First simulated account | Simulated trading `acc_id`. |
+| `--market, -m` | `HK` | `HK / US / US_OPTION / HKCC`. |
+| `--type, -t` | `market` | `market / limit`. |
+| `--price` | Empty | Reference price for a limit-order query. |
+| `--order-id` | Empty | Existing order ID for a modification query. |
 
 ```bash
-moomoo sim order max-qty US.AAPL --account <sim-account-id> --market US --type market --format json
-moomoo sim order max-qty HK.00700 --type limit --price 380 --format json
+moomoo sim order max-qty US.AAPL --account <sim-account-id> --market US --format json
+moomoo sim order max-qty HK.00700 --account <sim-account-id> --type limit --price 380 --format json
 ```
 
 ### `moomoo sim order buy <symbol> <qty>`
 
-| 参数 | 默认 | 说明 |
+| Parameter | Default | Meaning |
 | --- | --- | --- |
-| `<symbol>` | 必填 | `MARKET.CODE` 格式 |
-| `<qty>` | 必填 | 数量，必须大于 0 |
-| `--account, -a` | 首个模拟账户 | 模拟交易 `acc_id` |
-| `--market, -m` | `HK` | `HK / US / US_OPTION / HKCC` |
-| `--type, -t` | `market` | `market / limit` |
-| `--price` | 空 | 限价单价格 |
-| `--text` | 空 | 订单备注 |
-| `--session` | 空 | `RTH / EXTENDED` |
+| `<symbol>` | Required | Symbol in `MARKET.CODE` format. |
+| `<qty>` | Required | Quantity greater than zero. |
+| `--account, -a` | First simulated account | Simulated trading `acc_id`. |
+| `--market, -m` | `HK` | `HK / US / US_OPTION / HKCC`. |
+| `--type, -t` | `market` | `market / limit`. |
+| `--price` | Empty | Limit-order price. |
+| `--text` | Empty | Order note. |
+| `--session` | Empty | `RTH / EXTENDED`. |
 
 ```bash
 moomoo sim order buy US.AAPL 2 --account <sim-account-id> --market US --type limit --price 180.5 --format json
@@ -165,41 +156,41 @@ moomoo sim order buy US.AAPL 2 --account <sim-account-id> --market US --type lim
 
 ### `moomoo sim order sell <symbol> <qty>`
 
-参数同 `sim order buy`，方向固定为 `SELL`。
+Uses the same parameters as `sim order buy`, with the side fixed to `SELL`.
 
 ```bash
-moomoo sim order sell US.AAPL 2 --account <sim-account-id> --market US --type market --format json
+moomoo sim order sell US.AAPL 2 --account <sim-account-id> --market US --format json
 ```
 
 ### `moomoo sim order place <qty>`
 
-| 参数 | 默认 | 说明 |
+| Parameter | Default | Meaning |
 | --- | --- | --- |
-| `<qty>` | 必填 | 数量，必须大于 0 |
-| `--symbol` | 必填 | `MARKET.CODE` 格式 |
-| `--side` | 必填 | `BUY / SELL` |
-| `--account, -a` | 首个模拟账户 | 模拟交易 `acc_id` |
-| `--market, -m` | `HK` | `HK / US / US_OPTION / HKCC` |
-| `--type, -t` | `market` | `market / limit` |
-| `--price` | 空 | 限价单价格 |
-| `--text` | 空 | 订单备注 |
-| `--session` | 空 | `RTH / EXTENDED` |
+| `<qty>` | Required | Quantity greater than zero. |
+| `--symbol` | Required | Symbol in `MARKET.CODE` format. |
+| `--side` | Required | `BUY / SELL`. |
+| `--account, -a` | First simulated account | Simulated trading `acc_id`. |
+| `--market, -m` | `HK` | `HK / US / US_OPTION / HKCC`. |
+| `--type, -t` | `market` | `market / limit`. |
+| `--price` | Empty | Limit-order price. |
+| `--text` | Empty | Order note. |
+| `--session` | Empty | `RTH / EXTENDED`. |
 
 ```bash
-moomoo sim order place 2 --symbol US.AAPL --side BUY --market US --type limit --price 180.5 --format json
+moomoo sim order place 2 --symbol US.AAPL --side BUY --account <sim-account-id> --market US --type limit --price 180.5 --format json
 ```
 
 ### `moomoo sim order modify <order-id>`
 
-| 参数 | 默认 | 说明 |
+| Parameter | Default | Meaning |
 | --- | --- | --- |
-| `<order-id>` | 必填 | 原模拟订单 ID |
-| `--account, -a` | 首个模拟账户 | 模拟交易 `acc_id` |
-| `--market, -m` | `HK` | `HK / US / US_OPTION / HKCC` |
-| `--qty` | 必填 | 新数量 |
-| `--price` | 必填 | 新价格 |
+| `<order-id>` | Required | Existing simulated order ID. |
+| `--account, -a` | First simulated account | Simulated trading `acc_id`. |
+| `--market, -m` | `HK` | `HK / US / US_OPTION / HKCC`. |
+| `--qty` | Required | New quantity. |
+| `--price` | Required | New price. |
 
-`--qty` 和 `--price` 都必须传入。
+Pass both `--qty` and `--price`.
 
 ```bash
 moomoo sim order modify <order-id> --account <sim-account-id> --market US --qty 3 --price 181 --format json
@@ -207,26 +198,26 @@ moomoo sim order modify <order-id> --account <sim-account-id> --market US --qty 
 
 ### `moomoo sim order cancel <order-id>`
 
-| 参数 | 默认 | 说明 |
+| Parameter | Default | Meaning |
 | --- | --- | --- |
-| `<order-id>` | 必填 | 原模拟订单 ID |
-| `--account, -a` | 首个模拟账户 | 模拟交易 `acc_id` |
-| `--market, -m` | `HK` | `HK / US / US_OPTION / HKCC` |
+| `<order-id>` | Required | Existing simulated order ID. |
+| `--account, -a` | First simulated account | Simulated trading `acc_id`. |
+| `--market, -m` | `HK` | `HK / US / US_OPTION / HKCC`. |
 
 ```bash
 moomoo sim order cancel <order-id> --account <sim-account-id> --market US --format json
 ```
 
-## 返回示例
+## Response examples
 
-### 账户列表
+### Accounts
 
 ```json
 {
   "accounts": [
     {
       "accountId": "1234567890123456789",
-      "accountTitle": "模拟交易账户",
+      "accountTitle": "Paper Trading Account",
       "accountType": 1,
       "brokerId": 1,
       "intraAccountId": "88888888",
@@ -236,7 +227,7 @@ moomoo sim order cancel <order-id> --account <sim-account-id> --market US --form
 }
 ```
 
-### 资金
+### Funds
 
 ```json
 {
@@ -252,7 +243,7 @@ moomoo sim order cancel <order-id> --account <sim-account-id> --market US --form
 }
 ```
 
-### 订单
+### Orders
 
 ```json
 {
@@ -277,7 +268,7 @@ moomoo sim order cancel <order-id> --account <sim-account-id> --market US --form
 }
 ```
 
-### 下单 / 改单 / 撤单
+### Place, modify, or cancel an order
 
 ```json
 {
@@ -285,7 +276,7 @@ moomoo sim order cancel <order-id> --account <sim-account-id> --market US --form
 }
 ```
 
-### 最大可交易数量
+### Maximum tradable quantity
 
 ```json
 {
@@ -299,7 +290,7 @@ moomoo sim order cancel <order-id> --account <sim-account-id> --market US --form
 }
 ```
 
-### 持仓
+### Positions
 
 ```json
 {
@@ -317,12 +308,3 @@ moomoo sim order cancel <order-id> --account <sim-account-id> --market US --form
   ]
 }
 ```
-
-## Skill 编写建议
-
-- 先调用账户列表，让用户确认模拟账户；不要默认把真实交易账户当作模拟账户。
-- 用户只说“下单/改单/撤单”时，必须追问或确认是实盘还是模拟；如果选择模拟，再走本文的 `sim` 命令。
-- 如果用户给出裸代码，先补齐或追问市场；不要把 `AAPL`、`700` 直接传入。
-- 下单前确认账户、市场、symbol、方向、数量、订单类型和价格；市价单可省略价格，限价单应要求价格。
-- 查询类命令优先加 `--format json`；下单、改单、撤单也建议加 `--format json` 以便读取 `orderId`。
-- 历史订单分页时，把上一页响应的 `pagination.next_key` 传给 `--next-key`。

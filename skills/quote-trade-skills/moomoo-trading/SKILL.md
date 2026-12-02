@@ -3,7 +3,7 @@ name: moomoo-trading
 description: moomoo CLI securities trading skill for OAuth status, accounts, funds, cash logs, order fees, margin ratio, positions, buy/sell/place/modify/cancel orders, order queries, fills, and max tradable quantity; answer in the user's language.
 allowed-tools: Bash Read
 metadata:
-  version: 0.0.4
+  version: 0.0.5
   requires:
     bins:
       - moomoo
