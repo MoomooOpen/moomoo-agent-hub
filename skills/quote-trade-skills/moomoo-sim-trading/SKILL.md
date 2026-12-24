@@ -48,6 +48,7 @@ npx skills update moomoo-sim-trading -g -y
 - Never use real securities commands such as `moomoo order ...`, `moomoo position`, or `moomoo account funds` from this skill. The simulated equivalents are under `moomoo sim ...`.
 - Never use crypto commands such as `moomoo crypto ...` from this skill.
 - A simulated order does not affect real assets, but it still mutates the user's simulated account state. Account, market, symbol, side, quantity, price/order type, and order ID must be clear before placing, modifying, or canceling simulated orders.
+- Simulated order writes are not previews and do not use `--execute`. To modify, pass both `--qty` and `--price` and keep the existing value for whichever one is unchanged.
 
 ## Rules
 

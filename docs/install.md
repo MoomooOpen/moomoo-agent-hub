@@ -69,6 +69,8 @@ moomoo auth status --format json
 moomoo check
 ```
 
+To change permissions later, run `moomoo auth login` again without logging out. It replaces the existing token only after successful authorization. Use `moomoo auth login --reuse-token` if you want to keep using or refresh the current session instead.
+
 Unusual skills use `moomoo unusual ...` (`anomaly` alias). If that subcommand is missing, upgrade the `moomoo` CLI.
 
 ---
@@ -95,8 +97,8 @@ Some clients require a restart or a new chat session to pick up newly installed 
 <details>
 <summary><b><code>moomoo</code> CLI fails</b></summary>
 
-- Run `moomoo auth status` — if not logged in, run `moomoo auth login`
-- Run `moomoo check`
+- Run `moomoo auth status --format json` for `token.client_id` and recorded scopes. An empty `trade_permissions` array means no trade scopes; an omitted field means unknown. If not logged in, run `moomoo auth login`.
+- Run `moomoo check --format json` to distinguish the local token (`session.token`) from API reachability (`connectivity.api.ok`). This does not verify scopes online.
 - Unknown `moomoo unusual`: check for an update with `moomoo update --check`, then update with `moomoo update` if needed
 
 </details>

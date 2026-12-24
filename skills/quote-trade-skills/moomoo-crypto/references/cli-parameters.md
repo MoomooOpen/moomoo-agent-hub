@@ -23,9 +23,12 @@ Historical filters use microsecond Unix timestamps. Table time columns are displ
 | --- | --- | --- | --- |
 | `moomoo auth status` | none | `--format table` | Shows local token, account, and permission state. |
 | `moomoo check` | none | none | Checks local token usability and API reachability. |
-| `moomoo auth login` | none | `--client-name` defaults to username and hostname, `--no-browser=false` | Pass `--no-browser` only in browserless environments. |
+| `moomoo auth login` | none | Starts a new authorization | No prior logout. Use `--reuse-token` to reuse or refresh the existing session; use `--no-browser` for a manual callback. |
 | `moomoo crypto account list` | none | none | Lists authorized accounts with cryptocurrency market access. |
 | `moomoo crypto balance` | none if `default_account` is configured | none | Pass `--account` to select a specific account. |
+
+- Use `moomoo auth status --format json` for `token.client_id` and recorded scopes. `permissions.quote` and `permissions.trade` are summaries. `trade_permissions: []` means no trade scopes; an absent field means unknown. `trade:read` does not grant `trade:write`, and `permissions.trade: true` does not prove write access.
+- The previous token stays in place until authorization succeeds. In `moomoo check --format json`, `session.token` describes the local session and `connectivity.api.ok` describes HTTP reachability; neither verifies scopes online.
 
 ## Account Resolution
 
@@ -38,7 +41,7 @@ Historical filters use microsecond Unix timestamps. Table time columns are displ
 
 | Command | Required | Defaults / omit | Optional flags |
 | --- | --- | --- | --- |
-| `moomoo crypto max-qty <symbol>` | `symbol`; `--account` if no default account | `--type LIMIT`, `--currency USD`, `--coin` inferred from `symbol`, empty `--price` | `--account`, `--type`, `--currency`, `--coin`, `--price` |
+| `moomoo crypto max-qty <symbol>` | `symbol`; positive `--price` for `LIMIT`; `--account` if no default account | `--type LIMIT`, `--currency USD`, `--coin` inferred from `symbol` | `--account`, `--type`, `--currency`, `--coin` |
 
 Operational rules:
 
@@ -55,11 +58,15 @@ Examples:
 
 ## Crypto Orders
 
+Place, buy, sell, modify, and cancel default to a preview. With `--format json`, `dry_run: true` and `submitted: false` mean no order request was sent. Show the `preview` to the user; after confirmation, repeat the same command with `--execute <confirmation_code>` using the returned code. Preview examples below do not submit orders.
+
 | Command | Required | Defaults / omit | Optional flags |
 | --- | --- | --- | --- |
-| `moomoo crypto order place <symbol>` | `symbol`, `--side`; `--account` if no default account; one of `--qty` or `--cash-qty` | `--type LIMIT`, `--time-in-force TIF_GTC`, auto `--req-id` | `--account`, `--side`, `--req-id`, `--type`, `--time-in-force`, `--price`, `--qty`, `--cash-qty`, `--expire-time`, `--conditional-info` |
-| `moomoo crypto order buy <symbol>` | `symbol`; `--account` if no default account; one of `--qty` or `--cash-qty` | fixed `BUY`, `--type LIMIT`, `--time-in-force TIF_GTC`, auto `--req-id` | same as place but do not pass `--side` |
-| `moomoo crypto order sell <symbol>` | `symbol`; `--account` if no default account; usually `--qty` | fixed `SELL`, `--type LIMIT`, `--time-in-force TIF_GTC`, auto `--req-id` | same as place but do not pass `--side` |
+| `moomoo crypto order place <symbol>` | `symbol`, `--side`; `--account` if no default account; exactly one of `--qty` and `--cash-qty` (`BUY` only) | `--type LIMIT`, `--time-in-force TIF_GTC`, auto `--req-id` | `--account`, `--req-id`, `--type`, `--time-in-force`, `--price`, `--expire-time`, `--conditional-info`, `--execute` |
+| `moomoo crypto order buy <symbol>` | `symbol`; `--account` if no default account; exactly one of `--qty` and `--cash-qty` | fixed `BUY`, `--type LIMIT`, `--time-in-force TIF_GTC`, auto `--req-id` | same optional flags as place; do not pass `--side` |
+| `moomoo crypto order sell <symbol>` | `symbol`, `--qty`; `--account` if no default account | fixed `SELL`, `--type LIMIT`, `--time-in-force TIF_GTC`, auto `--req-id` | same optional flags as place; do not pass `--side` or `--cash-qty` |
+
+Limit-style orders need `--price`. `--time-in-force TIF_GTD` requires `--expire-time`.
 
 Order examples:
 
@@ -71,8 +78,8 @@ Order examples:
 
 | Command | Required | Defaults / omit | Optional flags |
 | --- | --- | --- | --- |
-| `moomoo crypto order modify <order-id>` | `order-id`, `--price`, `--qty`, `--order-version`, `--conditional-info`; `--account` if no default account | auto `--req-id` | `--account`, `--req-id`, `--price`, `--qty`, `--order-version`, `--conditional-info` |
-| `moomoo crypto order cancel <order-id>` | `order-id`; `--account` if no default account | auto `--req-id` | `--account`, `--req-id` |
+| `moomoo crypto order modify <order-id>` | `order-id`, `--price`, `--qty`, `--order-version`, `--conditional-info`; `--account` if no default account | auto `--req-id` | `--account`, `--req-id`, `--execute` |
+| `moomoo crypto order cancel <order-id>` | `order-id`; `--account` if no default account | auto `--req-id` | `--account`, `--req-id`, `--execute` |
 | `moomoo crypto order list` | none if `default_account` is configured | `--page-size 50`, `--page-flag ""` | `--account`, `--page-size`, `--page-flag` |
 | `moomoo crypto order history` | none if `default_account` is configured | last 3 months, `--page-size 50`, `--page-flag ""`, no filters | `--account`, `--start`, `--end`, `--page-size`, `--page-flag`, `--symbol`, `--order-status`, `--currency`, `--side`, `--type` |
 | `moomoo crypto order detail <order-id> [order-id...]` | 1-20 `order-id` values; `--account` if no default account | none | `--account` |
@@ -82,5 +89,6 @@ Order examples:
 Query output notes:
 
 - Order list/history table reads compatible aliases for `Symbol`, `Side`, `Type`, `Qty`, `Filled`, `Status`, and `Time`; use `--format json` when exact backend field names matter.
-- Fill list/history table reads compatible aliases for `DealID`, `OrderID`, `Symbol`, `Side`, `Price`, `Qty`, `Amount`, and `Time`; `--group-by-order` aggregates quantity and amount by order and computes `AvgPrice = Amount / Qty`.
-- If `page_flag` is returned and `completed` is false, pass it back as `--page-flag` to fetch the next page.
+- Fill list/history table reads compatible aliases for `DealID`, `OrderID`, `Symbol`, `Side`, `Price`, `Qty`, `Amount`, and `Time`; `--group-by-order` aggregates quantity and amount by order and computes `AvgPrice = Amount / Qty` on the current page in table output only. JSON is unchanged.
+- `--page-size` must be 1–50. Order and fill list/history queries do not paginate automatically. If `page_flag` is returned and `completed` is false, pass it back as `--page-flag` to fetch the next page.
+- Placement without a valid `order_id` has an unknown outcome. Check current and historical orders for the same account before considering a retry. Successful modify/cancel responses fall back to the requested order ID if the response does not contain a valid one.

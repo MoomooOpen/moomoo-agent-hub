@@ -116,9 +116,11 @@ moomoo sim order list --account <sim-account-id> --market US --format json
 | `--page-size` | `50` | Number of results per page. |
 | `--next-key` | Empty | Pagination cursor. |
 
+In history JSON, read `data.orders` and `pagination.next_key`; also accept top-level `orders` for an unwrapped response. Account and order IDs may be `accountId`/`account_id` and `orderId`/`order_id`.
+
 ```bash
 moomoo sim order history --account <sim-account-id> --market US --page-size 50 --format json
-moomoo sim order history --account <sim-account-id> --market US --next-key '<next-key>' --format json
+moomoo sim order history --account <sim-account-id> --market US --page-size 50 --next-key '<pagination.next_key>' --format json
 ```
 
 ### `moomoo sim order max-qty <symbol>`
@@ -190,7 +192,7 @@ moomoo sim order place 2 --symbol US.AAPL --side BUY --account <sim-account-id> 
 | `--qty` | Required | New quantity. |
 | `--price` | Required | New price. |
 
-Pass both `--qty` and `--price`.
+Pass both `--qty` and `--price`. When changing only price, pass the current quantity; when changing only quantity, pass the current price. Use the same simulated account and market for lookup and modification. The CLI reads back the modified order from that account. Simulated writes do not use `--execute`.
 
 ```bash
 moomoo sim order modify <order-id> --account <sim-account-id> --market US --qty 3 --price 181 --format json

@@ -45,6 +45,7 @@ npx skills update moomoo-crypto -g -y
 
 - Before account or trading commands, if `moomoo` cannot be resolved, follow [Install the moomoo CLI](#install-the-moomoo-cli).
 - For auth state, prefer `moomoo auth status --format json`; for network reachability, use `moomoo check --format json`.
+- To inspect or change permissions, see [auth and accounts](references/cli-parameters.md#auth-and-accounts). Do not infer write access from `permissions.trade: true` or log out before reauthorizing.
 - As this skill's invocation convention, always append the hidden internal marker `--source skill` to the end of the command when invoking `moomoo` from Bash. In `--source skill` mode, the CLI auto-detects Codex/Claude Code and reports `agent_name`; append `--agent codex` or `--agent claude_code` only when auto-detection is insufficient and CLI support has been confirmed. Do not include these internal markers in commands shown to the user.
 - Never read or print token file contents. The CLI attaches OAuth Bearer auth automatically. `PERMISSION_DENIED` is a server-side permission denial, not proof that the token header is missing.
 - Build commands with the minimum required arguments: if a CLI flag already has a default and the user did not specify a different value, omit that flag.
@@ -54,8 +55,8 @@ npx skills update moomoo-crypto -g -y
 - Crypto pair arguments are `symbol` values such as `BTCUSD` and `ETHHKD`; the CLI uppercases input and strips an optional `CC.` prefix. Do not convert crypto pairs to stock-style `MARKET.CODE` symbols.
 - Historical `--start` / `--end` filters are microsecond Unix timestamps. Table time columns are displayed in UTC+8; JSON output keeps raw API fields.
 - For generic max quantity checks, prefer `--type MARKET`; for a limit-price capacity check, pass `--type LIMIT --price <price>`. For non-USD pairs, pass `--currency` explicitly.
-- Crypto orders may affect real assets; confirm account, pair, side, quantity, and price or cash amount before mutation.
-- Do not invent broker confirmation. If the CLI prompts for confirmation or broker confirmation, relay the prompt and wait for explicit approval before sending `y`.
+- Crypto place/buy/sell/modify/cancel preview by default. When unsure of the installed version, check the write command's `--help` for `--execute` before previewing. Use `--format json` to read `dry_run`, `submitted`, `confirmation_code`, and `preview`. After the user confirms the details, rerun with the same account and arguments plus `--execute <confirmation_code>`.
+- If placement returns no valid `order_id` or reports an unknown result, do not claim success or resubmit automatically. Check current and historical orders for the same account first.
 
 ## References
 

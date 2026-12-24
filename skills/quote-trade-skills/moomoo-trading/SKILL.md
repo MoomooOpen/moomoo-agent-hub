@@ -45,6 +45,7 @@ npx skills update moomoo-trading -g -y
 
 - Before account or trading commands, if `moomoo` cannot be resolved, follow [Install the moomoo CLI](#install-the-moomoo-cli).
 - For auth state, prefer `moomoo auth status --format json`; for network reachability, use `moomoo check --format json`.
+- To inspect or change permissions, follow [authentication and account selection](references/cli-parameters.md#authentication-and-account-selection). Do not infer write access from `permissions.trade: true` or log out before reauthorizing.
 - As this skill's invocation convention, always append the hidden internal marker `--source skill` to the end of the command when invoking `moomoo` from Bash. In `--source skill` mode, the CLI auto-detects Codex/Claude Code and reports `agent_name`; append `--agent codex` or `--agent claude_code` only when auto-detection is insufficient and CLI support has been confirmed. Do not include these internal markers in commands shown to the user.
 - Never read or print token file contents. The CLI attaches OAuth Bearer auth automatically. `PERMISSION_DENIED` is a server-side permission denial, not proof that the token header is missing.
 - Build commands with the minimum required arguments: if a CLI flag already has a default and the user did not specify a different value, omit that flag.
@@ -52,7 +53,7 @@ npx skills update moomoo-trading -g -y
 - Add `--format json` only when the agent needs to parse command output. Commands shown for the user to run may use default table output.
 - Securities symbol arguments are `symbol` values in `MARKET.CODE` format, such as `US.AAPL` and `HK.00700`. `HK.700` is normalized to `HK.00700`, and lowercase markets/tickers are uppercased. Do not pass old suffix format like `700.HK` or bare tickers like `AAPL`.
 - Historical `--start` / `--end` filters are microsecond Unix timestamps. Table time columns are displayed in UTC+8; JSON output keeps raw API fields.
-- Order and fill list commands auto-page internally. The user-facing CLI only exposes `--page-size`, not `--page-flag`, for securities order/fill lists.
+- Securities order and fill lists auto-page. Use `--page-flag` only to start from a known cursor; `--page-size` controls the size of each fetched page (1–100, default 50).
 - `account cash-logs` returns one page per call. Use `--format json`, then pass `--page-flag` from the prior response until `completed` is true.
 - `order fees` requires a concrete `order_id`. FX order fees are not supported by the Open API yet.
 - `margin-ratio` requires `--security-firm` and `--codes` (max 10 symbols). Prefer `security_firm` from `account list --format json`.
